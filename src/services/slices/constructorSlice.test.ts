@@ -30,9 +30,8 @@ const secondBun: TIngredient = {
   price: 988,
 };
 
-const mainIngredient: TConstructorIngredient = {
+const rawMainIngredient: TIngredient = {
   _id: 'main-1',
-  id: 'instance-1',
   name: 'Биокотлета из марсианской Магнолии',
   type: 'main',
   proteins: 420,
@@ -45,9 +44,19 @@ const mainIngredient: TConstructorIngredient = {
   image_large: 'https://code.s3.yandex.net/react/code/meat-01-large.png',
 };
 
+const mainIngredient: TConstructorIngredient = {
+  ...rawMainIngredient,
+  id: 'instance-1',
+};
+
+const secondMainIngredient: TConstructorIngredient = {
+  ...rawMainIngredient,
+  id: 'instance-2',
+};
+
 const sauceIngredient: TConstructorIngredient = {
   _id: 'sauce-1',
-  id: 'instance-2',
+  id: 'instance-3',
   name: 'Соус Spicy-X',
   type: 'sauce',
   proteins: 30,
@@ -58,6 +67,21 @@ const sauceIngredient: TConstructorIngredient = {
   image: 'https://code.s3.yandex.net/react/code/sauce-02.png',
   image_mobile: 'https://code.s3.yandex.net/react/code/sauce-02-mobile.png',
   image_large: 'https://code.s3.yandex.net/react/code/sauce-02-large.png',
+};
+
+const cheeseIngredient: TConstructorIngredient = {
+  _id: 'main-2',
+  id: 'instance-4',
+  name: 'Сыр с астероидной плесенью',
+  type: 'main',
+  proteins: 84,
+  fat: 48,
+  carbohydrates: 420,
+  calories: 3377,
+  price: 4142,
+  image: 'https://code.s3.yandex.net/react/code/cheese.png',
+  image_mobile: 'https://code.s3.yandex.net/react/code/cheese-mobile.png',
+  image_large: 'https://code.s3.yandex.net/react/code/cheese-large.png',
 };
 
 const mockOrder: TOrder = {
@@ -92,29 +116,54 @@ describe('constructorReducer', () => {
     expect(replacedState.ingredients).toEqual([]);
   });
 
-  it('добавляет начинку с уникальным id', () => {
-    const state = constructorReducer(initialState, addIngredient(mainIngredient));
-    expect(state.ingredients).toHaveLength(1);
-    expect(state.ingredients[0]._id).toBe(mainIngredient._id);
-    expect(state.ingredients[0].id).toBeTruthy();
+  it('добавляет две одинаковые начинки с разными уникальными id', () => {
+    const firstState = constructorReducer(
+      initialState,
+      addIngredient(rawMainIngredient)
+    );
+    const secondState = constructorReducer(firstState, addIngredient(rawMainIngredient));
+
+    expect(secondState.ingredients).toHaveLength(2);
+    expect(secondState.ingredients[0]._id).toBe(rawMainIngredient._id);
+    expect(secondState.ingredients[1]._id).toBe(rawMainIngredient._id);
+    expect(secondState.ingredients[0].id).toBeTruthy();
+    expect(secondState.ingredients[1].id).toBeTruthy();
+    expect(secondState.ingredients[0].id).not.toBe(secondState.ingredients[1].id);
   });
 
-  it('удаляет ингредиент по id', () => {
-    const state = constructorReducer(
-      { bun: null, ingredients: [mainIngredient, sauceIngredient] },
+  it('удаляет нужный ингредиент по id', () => {
+    const filledState = {
+      bun: null,
+      ingredients: [mainIngredient, secondMainIngredient],
+    };
+
+    const withoutFirst = constructorReducer(
+      filledState,
       removeIngredient(mainIngredient.id)
     );
+    expect(withoutFirst.ingredients).toEqual([secondMainIngredient]);
 
-    expect(state.ingredients).toEqual([sauceIngredient]);
+    const withoutSecond = constructorReducer(
+      filledState,
+      removeIngredient(secondMainIngredient.id)
+    );
+    expect(withoutSecond.ingredients).toEqual([mainIngredient]);
   });
 
   it('меняет порядок ингредиентов при корректных индексах', () => {
     const state = constructorReducer(
-      { bun: null, ingredients: [mainIngredient, sauceIngredient] },
-      moveIngredient({ from: 0, to: 1 })
+      {
+        bun: null,
+        ingredients: [mainIngredient, sauceIngredient, cheeseIngredient],
+      },
+      moveIngredient({ from: 0, to: 2 })
     );
 
-    expect(state.ingredients).toEqual([sauceIngredient, mainIngredient]);
+    expect(state.ingredients).toEqual([
+      sauceIngredient,
+      cheeseIngredient,
+      mainIngredient,
+    ]);
   });
 
   it('не меняет порядок при некорректных индексах', () => {
