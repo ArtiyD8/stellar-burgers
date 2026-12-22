@@ -1,23 +1,50 @@
-import { Preloader, OrderInfoUI } from '@ui';
-import { useMemo } from 'react';
+import { OrderInfoUI, Preloader } from '@ui';
+import { useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { selectFeedOrders, selectUserOrders } from '@services/slices/feedSlice';
+import { selectIngredients } from '@services/slices/ingredientsSlice';
+import {
+  clearCurrentOrder,
+  fetchOrderByNumber,
+  selectCurrentOrder,
+} from '@services/slices/orderSlice';
+import { useDispatch, useSelector } from '@services/store';
 
 import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+  const { number } = useParams();
+  const dispatch = useDispatch();
+  const orderNumber = Number(number);
 
-  const ingredients: TIngredient[] = [];
+  const feedOrders = useSelector(selectFeedOrders);
+  const userOrders = useSelector(selectUserOrders);
+  const currentOrder = useSelector(selectCurrentOrder);
+  const ingredients = useSelector(selectIngredients);
 
-  /* Готовим данные для отображения */
+  const orderData = useMemo(() => {
+    const existing =
+      feedOrders.find((item) => item.number === orderNumber) ??
+      userOrders.find((item) => item.number === orderNumber);
+    if (existing) {
+      return existing;
+    }
+    if (currentOrder?.number === orderNumber) {
+      return currentOrder;
+    }
+    return null;
+  }, [feedOrders, userOrders, currentOrder, orderNumber]);
+
+  useEffect(() => {
+    if (!orderData && !Number.isNaN(orderNumber)) {
+      void dispatch(fetchOrderByNumber(orderNumber));
+    }
+    return (): void => {
+      dispatch(clearCurrentOrder());
+    };
+  }, [dispatch, orderNumber]);
+
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
 
